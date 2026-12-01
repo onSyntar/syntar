@@ -1,0 +1,7 @@
+/target/
+/.env
+*.pem
+*.key
+*.token
+/agent-state/
+

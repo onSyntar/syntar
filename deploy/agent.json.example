@@ -1,0 +1,12 @@
+{
+  "portal": "https://portal.syntar.net",
+  "state_dir": "/var/lib/syntar-agent",
+  "data_filesystem": "/var/lib/docker",
+  "bind_address": "127.0.0.1",
+  "max_ram_mib": 8192,
+  "max_threads": 4,
+  "max_disk_mib": 51200,
+  "image": "itzg/minecraft-server@sha256:REPLACE_WITH_REVIEWED_64_HEX_DIGEST",
+  "allow_unenforced_disk": false,
+  "local_dev": false
+}

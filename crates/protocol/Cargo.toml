@@ -1,0 +1,11 @@
+[package]
+name = "syntar-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Versioned protocol types shared by the Syntar Agent and control plane"
+[dependencies]
+serde.workspace = true
+uuid.workspace = true

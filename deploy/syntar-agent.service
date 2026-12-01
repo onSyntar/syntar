@@ -1,0 +1,25 @@
+[Unit]
+Description=Syntar Linux Agent — trusted pilot
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+[Service]
+Type=simple
+User=syntar-agent
+Group=syntar-agent
+SupplementaryGroups=docker
+ExecStart=/usr/local/bin/syntar-agent --config /etc/syntar/agent.json run
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/syntar-agent
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+LockPersonality=true
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+[package]
+name = "syntar"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Command-line client for Syntar"
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+serde_json.workspace = true
