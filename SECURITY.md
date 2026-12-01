@@ -18,3 +18,6 @@ Include the affected revision, environment, reproduction steps, impact, and any 
 - Runtime definitions are not enabled merely because they are contributed. They require separate supply-chain and lifecycle validation.
 - Syntar will not request live payment details or remote shell access through an issue.
 
+## Release supply chain
+
+Use release assets only from this repository's GitHub Releases page. Verify both `SHA256SUMS` and the GitHub artifact attestation before installation. A valid checksum from an untrusted location is not proof of origin. Release archives remain Closed Beta candidates and do not remove the isolated-host requirement.
