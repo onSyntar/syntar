@@ -106,14 +106,13 @@ fn config(p: &Path) -> Result<Config> {
     Ok(c)
 }
 async fn inventory(c: &Config) -> Result<Heartbeat> {
-    let mut s = System::new_all();
+    let mut s = System::new_all().context("system inventory unavailable")?;
     s.refresh_cpu_all();
     sleep(Duration::from_millis(250)).await;
     s.refresh_cpu_all();
     s.refresh_memory();
-    let disks = Disks::new_with_refreshed_list();
+    let disks = Disks::new_with_refreshed_list().context("disk inventory unavailable")?;
     let disk = disks
-        .list()
         .iter()
         .filter(|d| c.data_filesystem.starts_with(d.mount_point()))
         .max_by_key(|d| d.mount_point().as_os_str().len())
