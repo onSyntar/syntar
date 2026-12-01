@@ -17,6 +17,6 @@ tracing-subscriber.workspace = true
 reqwest.workspace = true
 clap.workspace = true
 syntar-protocol.workspace = true
-sysinfo = "0.33"
+sysinfo = "0.40"
 rpassword = "7"
 fs2 = "0.4"
