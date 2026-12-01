@@ -37,6 +37,8 @@ Build release binaries with:
 cargo build --release --locked -p syntar-agent -p syntar
 ```
 
+Tagged releases add deterministic Linux archives, SHA-256 checksums, CycloneDX SBOMs, and Sigstore-backed GitHub artifact attestations. Verify release provenance before installing a downloaded binary; see [docs/RELEASES.md](docs/RELEASES.md). No release is published by an ordinary branch push.
+
 After reviewing the installer, an operator may install locally with `sudo scripts/install-agent-local.sh`. The script installs binaries and a hardened systemd unit but does not enroll or start the Agent.
 
 ## Security model
@@ -53,4 +55,3 @@ Important remaining gates include stronger node identity such as mTLS, signed up
 ## License
 
 Original Syntar code in this repository is licensed under Apache License 2.0. Syntar names and logos are trademarks and are not licensed for confusing or misleading use. Dependencies remain under their respective licenses.
-

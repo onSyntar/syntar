@@ -4,7 +4,13 @@ set -euo pipefail
 [[ $(id -u) == 0 ]] || { echo 'Run with sudo after reviewing this script.' >&2; exit 1; }
 [[ $(uname -s) == Linux ]] || { echo 'Linux only' >&2; exit 1; }
 root=$(cd "$(dirname "$0")/.." && pwd)
-bin=${1:-"$root/target/release"}
+if [[ $# -ge 1 ]]; then
+  bin=$1
+elif [[ -x "$root/bin/syntar-agent" && -x "$root/bin/syntar" ]]; then
+  bin="$root/bin"
+else
+  bin="$root/target/release"
+fi
 command -v docker >/dev/null || { echo 'Install Docker from its supported package repository first.' >&2; exit 1; }
 getent group docker >/dev/null || { echo 'Docker group missing; configure Docker first.' >&2; exit 1; }
 [[ -x "$bin/syntar-agent" && -x "$bin/syntar" ]] || { echo 'Build the Agent and CLI first.' >&2; exit 1; }

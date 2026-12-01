@@ -4,4 +4,5 @@
 *.key
 *.token
 /agent-state/
-
+/dist/
+*.cdx.json
