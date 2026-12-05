@@ -50,6 +50,7 @@ After reviewing the installer, an operator may install locally with `sudo script
 - Bounded console commands, output, port range, and resource inputs.
 - Durable local pending-result journal and exclusive process lock.
 - Crash-safe mode-0600 credential replacement state; a lost rotation response can be completed idempotently without authorizing the old token for ordinary Agent work.
+- Five-minute exact-lease renewal during active work; the control plane applies the bounded lease duration and maximum job age.
 
 Important remaining gates include stronger node identity such as mTLS, signed updates, privilege separation, full reconciliation, enforced disk quotas, validated world backup/restore, and an independent security review. See [SECURITY.md](SECURITY.md).
 
