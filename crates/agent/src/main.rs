@@ -45,7 +45,7 @@ pub struct Config {
     #[serde(default)]
     pub local_dev: bool,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Credentials {
     node_id: Uuid,
     token: String,
@@ -69,10 +69,23 @@ fn write_private<T: Serialize>(p: &Path, value: &T) -> Result<()> {
     serde_json::to_writer(&f, value)?;
     f.sync_all()?;
     std::fs::rename(tmp, p)?;
+    std::fs::File::open(p.parent().context("private file has no parent")?)?.sync_all()?;
     Ok(())
 }
 fn read<T: for<'a> Deserialize<'a>>(p: &Path) -> Result<T> {
     Ok(serde_json::from_reader(std::fs::File::open(p)?)?)
+}
+fn read_private<T: for<'a> Deserialize<'a>>(p: &Path) -> Result<T> {
+    let metadata = std::fs::symlink_metadata(p)?;
+    ensure!(
+        metadata.file_type().is_file() && !metadata.file_type().is_symlink(),
+        "private state must be a regular file"
+    );
+    ensure!(
+        metadata.permissions().mode() & 0o077 == 0,
+        "private state permissions must not allow group or other access"
+    );
+    read(p)
 }
 fn config(p: &Path) -> Result<Config> {
     let c: Config = read(p)?;
@@ -199,6 +212,60 @@ async fn connect(c: &Config, client: &reqwest::Client) -> Result<()> {
     );
     Ok(())
 }
+fn agent_token() -> String {
+    format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple())
+}
+async fn request_credential_rotation(
+    c: &Config,
+    client: &reqwest::Client,
+    token: &str,
+    replacement: &CredentialRotation,
+) -> Result<CredentialRotationResult> {
+    post(
+        client,
+        c,
+        Some(token),
+        "/api/agent/credentials/rotate",
+        replacement,
+    )
+    .await
+}
+async fn rotate_credential(
+    c: &Config,
+    client: &reqwest::Client,
+    credentials: &mut Credentials,
+) -> Result<()> {
+    let pending_path = c.state_dir.join("pending-credential-rotation.json");
+    let resumed = pending_path.exists();
+    let replacement = if resumed {
+        read_private::<CredentialRotation>(&pending_path)?
+    } else {
+        let pending = CredentialRotation {
+            new_token: agent_token(),
+        };
+        write_private(&pending_path, &pending)?;
+        pending
+    };
+    let response = if resumed {
+        match request_credential_rotation(c, client, &replacement.new_token, &replacement).await {
+            Ok(result) => result,
+            Err(_) => {
+                request_credential_rotation(c, client, &credentials.token, &replacement).await?
+            }
+        }
+    } else {
+        request_credential_rotation(c, client, &credentials.token, &replacement).await?
+    };
+    ensure!(
+        response.expires_in_seconds >= 24 * 60 * 60,
+        "Portal returned an unsafe credential lifetime"
+    );
+    credentials.token.clone_from(&replacement.new_token);
+    write_private(&c.state_dir.join("credentials.json"), credentials)?;
+    std::fs::remove_file(&pending_path)?;
+    std::fs::File::open(&c.state_dir)?.sync_all()?;
+    Ok(())
+}
 fn read_code() -> Result<String> {
     let code = if let Ok(v) = std::env::var("SYNTAR_ENROLL_CODE") {
         v
@@ -213,7 +280,7 @@ fn read_code() -> Result<String> {
     Ok(code)
 }
 async fn run(c: &Config, client: &reqwest::Client) -> Result<()> {
-    let credentials: Credentials = read(&c.state_dir.join("credentials.json"))?;
+    let mut credentials: Credentials = read_private(&c.state_dir.join("credentials.json"))?;
     // Prevent simultaneous agents on one host. flock is released on process exit (see systemd unit).
     let lock = std::fs::OpenOptions::new()
         .create(true)
@@ -224,9 +291,18 @@ async fn run(c: &Config, client: &reqwest::Client) -> Result<()> {
     fs2::FileExt::try_lock_exclusive(&lock).context("Another agent is running")?;
     let pending = c.state_dir.join("pending-result.json");
     let mut last_heartbeat = std::time::Instant::now() - Duration::from_secs(60);
+    let mut last_rotation = std::time::Instant::now() - Duration::from_secs(24 * 60 * 60);
     loop {
+        if last_rotation.elapsed() >= Duration::from_secs(24 * 60 * 60) {
+            if let Err(e) = rotate_credential(c, client, &mut credentials).await {
+                tracing::warn!("credential rotation failed; no work accepted: {e}");
+                sleep(Duration::from_secs(5)).await;
+                continue;
+            }
+            last_rotation = std::time::Instant::now();
+        }
         if pending.exists() {
-            let result: JobResult = read(&pending)?;
+            let result: JobResult = read_private(&pending)?;
             match post::<_, serde_json::Value>(
                 client,
                 c,

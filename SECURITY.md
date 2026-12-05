@@ -15,6 +15,7 @@ Include the affected revision, environment, reproduction steps, impact, and any 
 - Never submit production secrets, enrollment codes, node credentials, private keys, customer data, or supplier information.
 - Never test against systems you do not own or lack explicit authorization to assess.
 - The Agent's Docker access is root-equivalent. Use an isolated, single-tenant test host.
+- Rotating bearer credentials reduce long-lived exposure but are not machine certificates or hardware-backed identity. Protect the mode-0700 state directory and revoke/re-enroll a lost node.
 - Runtime definitions are not enabled merely because they are contributed. They require separate supply-chain and lifecycle validation.
 - Syntar will not request live payment details or remote shell access through an issue.
 

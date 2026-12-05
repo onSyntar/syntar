@@ -5,6 +5,7 @@ pub const PROTOCOL_VERSION: u32 = 1;
 pub const PORT_MIN: u16 = 30000;
 pub const PORT_MAX: u16 = 39999;
 pub const MAX_LOG_BYTES: usize = 32_768;
+pub const AGENT_TOKEN_HEX_LEN: usize = 64;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Capacity {
@@ -47,6 +48,15 @@ pub struct Enrollment {
 pub struct EnrollmentResult {
     pub node_id: Uuid,
     pub token: String,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CredentialRotation {
+    pub new_token: String,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CredentialRotationResult {
+    pub rotated: bool,
+    pub expires_in_seconds: u64,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GameSpec {

@@ -44,11 +44,12 @@ After reviewing the installer, an operator may install locally with `sudo script
 ## Security model
 
 - Outbound HTTPS only, except explicit loopback development mode.
-- Single-use enrollment code followed by a private node bearer credential.
+- Single-use enrollment code followed by a private, node-scoped bearer credential that automatically rotates every 24 hours against a 30-day server expiry.
 - Versioned, typed jobs; no general-purpose shell job or tenant-supplied image.
 - Immutable runtime image digest and fixed container construction.
 - Bounded console commands, output, port range, and resource inputs.
 - Durable local pending-result journal and exclusive process lock.
+- Crash-safe mode-0600 credential replacement state; a lost rotation response can be completed idempotently without authorizing the old token for ordinary Agent work.
 
 Important remaining gates include stronger node identity such as mTLS, signed updates, privilege separation, full reconciliation, enforced disk quotas, validated world backup/restore, and an independent security review. See [SECURITY.md](SECURITY.md).
 
