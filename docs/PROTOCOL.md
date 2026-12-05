@@ -12,6 +12,7 @@ Before accepting work at startup and every 24 hours, the Agent writes a new rand
 
 - `POST /api/agent/heartbeat` sends inventory and bounded host telemetry.
 - `POST /api/agent/claim` returns at most one leased job.
+- `POST /api/agent/renew` extends only the exact current job/lease pair while work continues. The Agent requests renewal every five minutes; Core owns the extension length and maximum renewable age.
 - `POST /api/agent/complete` submits the job ID, lease ID, success flag, bounded output, and observed state.
 
 Job actions are a tagged enum: create, start, stop, restart, delete, logs, console, read properties, and write properties. There is no arbitrary shell action. Console and restart actions are explicitly non-retry-safe; destructive deletion is idempotent and retry-safe at the protocol layer.

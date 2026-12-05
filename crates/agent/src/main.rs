@@ -266,6 +266,33 @@ async fn rotate_credential(
     std::fs::File::open(&c.state_dir)?.sync_all()?;
     Ok(())
 }
+async fn execute_with_lease_renewal(
+    c: &Config,
+    client: &reqwest::Client,
+    credentials: &Credentials,
+    job: &Job,
+) -> JobResult {
+    let mut execution = Box::pin(runtime::execute(c, job));
+    loop {
+        tokio::select! {
+            result = &mut execution => return result,
+            _ = sleep(Duration::from_secs(5 * 60)) => {
+                let renewal = LeaseRenewal { job_id: job.id, lease: job.lease };
+                match post::<_, LeaseRenewalResult>(
+                    client,
+                    c,
+                    Some(&credentials.token),
+                    "/api/agent/renew",
+                    &renewal,
+                ).await {
+                    Ok(result) if result.renewed && result.lease_seconds >= 5 * 60 => {}
+                    Ok(_) => tracing::warn!("Portal returned an unsafe lease renewal; work continues but completion may require reconciliation"),
+                    Err(e) => tracing::warn!("lease renewal failed; work continues but completion may require reconciliation: {e}"),
+                }
+            }
+        }
+    }
+}
 fn read_code() -> Result<String> {
     let code = if let Ok(v) = std::env::var("SYNTAR_ENROLL_CODE") {
         v
@@ -357,7 +384,7 @@ async fn run(c: &Config, client: &reqwest::Client) -> Result<()> {
         .await
         {
             Ok(Some(job)) => {
-                let result = runtime::execute(c, &job).await;
+                let result = execute_with_lease_renewal(c, client, &credentials, &job).await;
                 write_private(&pending, &result)?;
             }
             Ok(None) => sleep(Duration::from_secs(2)).await,

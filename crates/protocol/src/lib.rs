@@ -103,6 +103,16 @@ pub struct JobResult {
     pub observed: Option<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LeaseRenewal {
+    pub job_id: Uuid,
+    pub lease: Uuid,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LeaseRenewalResult {
+    pub renewed: bool,
+    pub lease_seconds: u64,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Heartbeat {
     pub inventory: Inventory,
     pub cpu_percent: f32,
